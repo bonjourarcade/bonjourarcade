@@ -488,6 +488,25 @@
                     window.EJS_defaultControls = { '0': {}, '1': {}, '2': {}, '3': {} };
                 }
 
+                // Fichier nommé comme un jeu du catalogue (ex: jizlots.md) : on applique sa config (touches par défaut, etc.)
+                try {
+                    const gameId = window.EJS_gameName;
+                    if (/^[A-Za-z0-9_-]+$/.test(gameId)) {
+                        const gameConfigResponse = await fetch(`/games/${gameId}/config.json`);
+                        if (gameConfigResponse.ok) {
+                            const gameConfig = await gameConfigResponse.json();
+                            if (gameConfig && typeof gameConfig === 'object') {
+                                for (const [key, value] of Object.entries(gameConfig)) {
+                                    window[key] = value;
+                                }
+                                console.log(`Config du jeu '${gameId}' appliquée au ROM local.`);
+                            }
+                        }
+                    }
+                } catch (gameConfigError) {
+                    console.warn('Config du jeu ignorée:', gameConfigError);
+                }
+
                 if (!window.EJS_pathtodata) {
                     throw new Error("EJS_pathtodata n'est pas défini dans la config de l'émulateur.");
                 }

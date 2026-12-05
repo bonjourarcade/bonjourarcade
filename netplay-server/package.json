@@ -1,0 +1,9 @@
+{
+  "name": "bonjourarcade-netplay-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serveur de signalisation netplay pour EmulatorJS (Socket.IO + /list)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "socket.io": "^4.8.1" }
+}

@@ -4235,6 +4235,41 @@
                     }
                 };
 
+                // Netplay: URL du serveur de signalisation (netplay-server/).
+                // Priorité : ?netplay=<url> (mémorisé) > EJS_netplayServer de emulator_settings.json > localhost en dev.
+                // `?netplay=off` efface l'override mémorisé.
+                try {
+                    const qp = new URLSearchParams(window.location.search).get('netplay');
+                    if (qp === 'off') localStorage.removeItem('ba_netplay_url');
+                    else if (qp) localStorage.setItem('ba_netplay_url', qp);
+                    const override = localStorage.getItem('ba_netplay_url');
+                    const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+                    window.EJS_netplayServer = override || window.EJS_netplayServer || (isLocal ? 'http://localhost:3001' : '');
+                    if (!window.EJS_netplayICEServers) {
+                        window.EJS_netplayICEServers = [
+                            { urls: 'stun:stun.l.google.com:19302' },
+                            { urls: 'stun:stun.nextcloud.com:3478' },
+                            // Relais TURN public gratuit (fallback si le P2P direct échoue)
+                            { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+                            { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
+                        ];
+                    }
+                    if (!window.EJS_netplayServer) window.EJS_netplayServer = undefined;
+                    // Netplay « fermé » si le serveur ne répond pas : on cache le bouton.
+                    if (window.EJS_netplayServer) {
+                        try {
+                            const ctrl = new AbortController();
+                            const t = setTimeout(() => ctrl.abort(), 2500);
+                            const r = await fetch(window.EJS_netplayServer.replace(/\/+$/, '') + '/health', { signal: ctrl.signal });
+                            clearTimeout(t);
+                            if (!r.ok) throw new Error('HTTP ' + r.status);
+                        } catch (e) {
+                            console.log('Netplay server unreachable, netplay disabled:', e.message);
+                            window.EJS_netplayServer = undefined;
+                        }
+                    }
+                } catch (e) { console.warn('Netplay config failed:', e); }
+
                 // Step 10: Load the main EmulatorJS engine (loader.js)
                 // This now happens sequentially after successfully fetching/setting up everything else
                 if (window.EJS_pathtodata) {

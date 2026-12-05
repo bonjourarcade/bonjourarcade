@@ -1376,7 +1376,7 @@ class EmulatorJS {
             this.elements.contextMenu.save.style.display = "none";
             this.elements.contextMenu.load.style.display = "none";
         }
-        if (typeof this.config.gameId !== "number" || !this.config.netplayUrl || this.netplayEnabled === false) {
+        if (!this.config.gameId || !this.config.netplayUrl || this.netplayEnabled === false) {
             this.elements.bottomBar.netplay[0].style.display = "none";
         }
     }

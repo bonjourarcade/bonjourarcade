@@ -19,7 +19,13 @@ const httpServer = http.createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
   }
-  // Évite la page d'avertissement d'ngrok sur les requêtes fetch
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", req.headers["access-control-request-headers"] || "*");
+    res.setHeader("Access-Control-Max-Age", "600");
+    res.writeHead(204);
+    return res.end();
+  }
   if (url.pathname === "/list") {
     const domain = url.searchParams.get("domain");
     const gameId = url.searchParams.get("game_id");

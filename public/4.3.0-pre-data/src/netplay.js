@@ -1596,7 +1596,7 @@ export class Netplay {
             domain: window.location.host,
             game_id: this.emu.config.gameId
         });
-        return fetch(this.url + "/list?" + params.toString())
+        return fetch(this.url + "/list?" + params.toString(), { headers: { "ngrok-skip-browser-warning": "1" } })
             .then((res) => res.text())
             .then((text) => JSON.parse(text))
             .catch(() => ({}));
@@ -1791,7 +1791,7 @@ export class Netplay {
         if (!this.url) { this.emu.displayMessage("Network error", 5000); return; }
 
         this.previousPlayers = {};
-        this.socket = io(this.url);
+        this.socket = io(this.url, { extraHeaders: { "ngrok-skip-browser-warning": "1" } });
 
         this.socket.on("connect", () => { this.bindChatUI(); cb(); });
         this.socket.on("connect_error", (e) => { this.emu.displayMessage("Connect error: " + e.message, 5000); });

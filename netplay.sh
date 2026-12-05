@@ -8,11 +8,12 @@
 # Variables optionnelles :
 #   PORT=3001
 #   ORIGINS="https://ton-site,http://localhost:8000"   origines autorisées (défaut: *)
-#   NGROK_DOMAIN=mon-nom.ngrok-free.app                 domaine ngrok fixe (compte gratuit)
+#   NGROK_DOMAIN=autre.ngrok-free.dev                   domaine ngrok (défaut: celui de BonjourArcade)
 set -euo pipefail
 
 cd "$(dirname "$0")/netplay-server"
 PORT="${PORT:-3001}"
+NGROK_DOMAIN="${NGROK_DOMAIN:-snowstorm-unshaven-underhand.ngrok-free.dev}"
 export PORT
 PIDS=()
 

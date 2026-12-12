@@ -1,10 +1,36 @@
 import { guid } from "./utils.js";
 
+// BonjourArcade patch: certains cores (ex. Genesis Plus GX) sortent le son via SDL et non OpenAL,
+// donc Module.AL.currentCtx est vide et l'host ne peut pas capturer l'audio. On espionne
+// AudioNode.connect pour mémoriser les nœuds branchés sur ctx.destination, puis _captureHostAudio
+// les copie vers la capture WebRTC. À réappliquer lors d'une mise à jour d'EmulatorJS.
+const _ejsAudioTaps = [];
+if (typeof AudioNode !== "undefined" && !AudioNode.prototype.__bjaTapped) {
+    const origConnect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (dest, ...rest) {
+        try {
+            if (dest && this.context && dest === this.context.destination && !this.__bjaIgnore) {
+                _ejsAudioTaps.push({ node: this, ctx: this.context, args: rest });
+                if (typeof Netplay !== "undefined" && Netplay._onNewAudioTap) Netplay._onNewAudioTap(this, this.context);
+            }
+        } catch (e) {}
+        return origConnect.call(this, dest, ...rest);
+    };
+    AudioNode.prototype.__bjaTapped = true;
+}
+
 /**
  * Netplay - WebRTC-based multiplayer for EmulatorJS
  * Handles room creation, peer connections, video/audio streaming, and input sync
  */
 export class Netplay {
+    static _onNewAudioTap(node, ctx) {
+        const inst = Netplay._activeHost;
+        if (inst && inst._hostAudioBoostGain && inst._hostAudioCtx === ctx && node !== inst._hostAudioBoostGain) {
+            try { node.connect(inst._hostAudioBoostGain); } catch (e) {}
+        }
+    }
+
     constructor(emu) {
         if (!emu) throw new Error("Netplay requires an EmulatorJS instance");
         this.emu = emu;
@@ -491,6 +517,15 @@ export class Netplay {
                 audioCtx = this.emu.gameManager.audioContext;
             }
 
+            // Method 3 (BonjourArcade patch): contexte repéré via l'espion AudioNode.connect (cores SDL)
+            if (!audioCtx) {
+                const tap = _ejsAudioTaps.find((t) => t.ctx !== this._remoteAudioCtx);
+                if (tap) {
+                    audioCtx = tap.ctx;
+                    if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
+                }
+            }
+
             if (!audioCtx) {
                 console.warn("[NETPLAY HOST] No audio context found for capture");
                 return null;
@@ -507,6 +542,8 @@ export class Netplay {
             // Connect: source -> boostGain -> dest
             boostGain.connect(dest);
 
+            this._hostAudioCtx = audioCtx;
+            Netplay._activeHost = this;
             let connected = false;
 
             // Method 1: Connect gameManager's audioNode
@@ -544,6 +581,15 @@ export class Netplay {
                         }
                     }
                 }
+            }
+
+            // Method 2b (BonjourArcade patch): nœuds déjà branchés sur la sortie, repérés par l'espion
+            if (!connected) {
+                for (const t of _ejsAudioTaps) {
+                    if (t.ctx !== audioCtx || t.node === boostGain) continue;
+                    try { t.node.connect(boostGain); connected = true; } catch (e) {}
+                }
+                if (connected) this._dlog("[NETPLAY HOST] Connected tapped audio nodes -> boostGain -> capture dest");
             }
 
             // Method 3: Use createMediaElementSource if there's an audio element

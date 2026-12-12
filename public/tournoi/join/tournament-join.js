@@ -108,6 +108,12 @@ async function findAndShowTournament() {
       <div class="info-line"><span class="label">Statut</span><span class="value">${statusText}</span></div>
     `;
 
+    if (t.teamMode) {
+      setupTeamPicker(t.teams || []);
+    } else {
+      hide('team-picker');
+    }
+
     if (t.isJoinable) {
       $('join-btn').classList.remove('hidden');
     } else {
@@ -119,8 +125,49 @@ async function findAndShowTournament() {
   }
 }
 
+const NEW_TEAM_VALUE = '__new__';
+
+function setupTeamPicker(teams) {
+  const select = $('team-select');
+  select.innerHTML = '';
+  if (teams.length > 0) {
+    const ph = document.createElement('option');
+    ph.value = ''; ph.textContent = 'Choisis une équipe…';
+    select.appendChild(ph);
+    teams.forEach(name => {
+      const o = document.createElement('option');
+      o.value = name; o.textContent = name;
+      select.appendChild(o);
+    });
+  }
+  const create = document.createElement('option');
+  create.value = NEW_TEAM_VALUE; create.textContent = '➕ Créer une nouvelle équipe…';
+  select.appendChild(create);
+  // With no team yet, creating one is the only option: show the name field right away.
+  if (teams.length === 0) select.value = NEW_TEAM_VALUE;
+  const sync = () => $('team-new').classList.toggle('hidden', select.value !== NEW_TEAM_VALUE);
+  select.onchange = sync;
+  sync();
+  show('team-picker');
+}
+
+function readChosenTeam() {
+  const v = $('team-select').value;
+  return (v === NEW_TEAM_VALUE ? $('team-new').value : v).trim();
+}
+
 async function joinTournament() {
   if (!tournamentData) return;
+
+  let team;
+  if (tournamentData.teamMode) {
+    team = readChosenTeam();
+    if (!team) {
+      $('join-error').textContent = 'Choisis une équipe ou crée-en une.';
+      $('join-error').classList.remove('hidden');
+      return;
+    }
+  }
   $('join-btn').disabled = true;
 
   try {
@@ -128,7 +175,7 @@ async function joinTournament() {
       ? window.httpsCallable(window.firebaseFunctions, 'joinTournament')
       : (await import('https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js')).httpsCallable(window.firebaseFunctions, 'joinTournament');
 
-    const result = await fn({ shareCode });
+    const result = await fn({ shareCode, ...(team ? { team } : {}) });
     const tId = result.data.tournamentId;
 
     hide('join-state');

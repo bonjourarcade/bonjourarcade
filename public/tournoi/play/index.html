@@ -98,6 +98,12 @@
     /* Combined table */
     .combined-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     #scoreboard-entries, #play-results { overflow-x: auto; }
+    .reveal-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-top: 14px; }
+    .reveal-game { text-align: center; text-decoration: none; color: inherit; }
+    .reveal-game img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; border: 1px solid #2a2a4a; display: block; }
+    .reveal-game:hover img { border-color: var(--accent, #e8c14a); }
+    .reveal-game .reveal-title { font-size: 0.82rem; margin-top: 4px; }
+    .team-row-me { padding-left: 8px; border-left: 3px solid var(--accent, #e8c14a); }
     .combined-table th, .combined-table td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--table-border); }
     .combined-table th { color: var(--accent-text); background: var(--accent-bg); padding: var(--accent-pad); border-radius: var(--accent-radius); font-size: 0.75rem; text-transform: uppercase; vertical-align: bottom; white-space: nowrap; }
     .combined-table .player-cell { font-weight: 600; text-align: left; white-space: nowrap; }
@@ -288,6 +294,11 @@
       <div id="join-phase" class="card card-center">
         <h2 id="join-tournament-name">Tournoi</h2>
         <p id="join-tournament-info" style="color:#aaa;"></p>
+        <div id="team-picker" class="hidden" style="margin:12px auto;max-width:320px;text-align:left;">
+          <label for="team-select" style="display:block;margin-bottom:4px;">Ton équipe</label>
+          <select id="team-select" style="width:100%;"></select>
+          <input type="text" id="team-new" class="hidden" maxlength="30" placeholder="Nom de la nouvelle équipe" style="width:100%;margin-top:8px;">
+        </div>
         <button id="join-btn" class="btn-primary">Rejoindre le tournoi</button>
       </div>
 
@@ -311,12 +322,18 @@
             </a>
             <div class="game-link" id="game-link"></div>
             <div class="game-announcement hidden" id="game-announcement"></div>
+            <div id="reveal-all-menu" class="reveal-menu hidden"></div>
           </div>
         </div>
 
         <div id="past-games" class="past-games hidden" oncontextmenu="return false"></div>
 
         <div id="upcoming-games" class="upcoming-games hidden" oncontextmenu="return false"></div>
+
+        <div id="team-standings-card" class="card card-wide hidden">
+          <div class="section-title">Classement des équipes</div>
+          <div id="team-standings"></div>
+        </div>
 
         <div class="card card-wide">
           <div class="section-title">Classement</div>

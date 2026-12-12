@@ -94,6 +94,26 @@ function syncTimingModeFields() {
   document.getElementById('timing-endtime-fields').classList.toggle('hidden', !isEndTime);
 }
 document.querySelectorAll('input[name="timing-mode"]').forEach(el => el.addEventListener('change', syncTimingModeFields));
+
+// "Tous d'un coup" only works as % accumulation with a planned end time, and teams only work in
+// that mode for now. Lock the incompatible choices instead of letting the backend reject them.
+function syncRevealMode() {
+  const revealAll = document.querySelector('input[name="reveal-mode"]:checked')?.value === 'all';
+  if (revealAll) {
+    $('type-percentage').checked = true;
+    $('timing-mode-endtime').checked = true;
+    syncTimingModeFields();
+  }
+  $('type-elimination').disabled = revealAll;
+  $('timing-mode-duration').disabled = revealAll;
+  $('team-mode').disabled = !revealAll;
+  if (!revealAll) $('team-mode').checked = false;
+  $('team-mode-hint').textContent = revealAll
+    ? 'Les joueurs choisissent leur équipe (ou en créent une) en rejoignant. Classement : part des points de l\'équipe, cumulée sur tous les jeux.'
+    : 'Disponible seulement avec « Tous d\'un coup » pour l\'instant.';
+}
+document.querySelectorAll('input[name="reveal-mode"]').forEach(el => el.addEventListener('change', syncRevealMode));
+syncRevealMode();
 syncTimingModeFields();
 
 let isCreating = false;
@@ -122,6 +142,8 @@ $('create-tournament-btn').addEventListener('click', async () => {
     const isPublic = document.getElementById('is-public').checked;
     const allowLateSubmissions = document.getElementById('allow-late-submissions').checked;
     const type = document.querySelector('input[name="tournament-type"]:checked')?.value || 'elimination';
+    const revealMode = document.querySelector('input[name="reveal-mode"]:checked')?.value || 'rounds';
+    const teamMode = $('team-mode').checked;
     const shareCode = $('share-code').value.trim().toUpperCase() || undefined;
     const autoDestroyInput = $('auto-destroy-days').value.trim();
     const autoDestroyDays = autoDestroyInput ? parseInt(autoDestroyInput, 10) : null;
@@ -129,7 +151,7 @@ $('create-tournament-btn').addEventListener('click', async () => {
     const fn = window.httpsCallable
       ? window.httpsCallable(window.firebaseFunctions, 'createTournament')
       : (await import('https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js')).httpsCallable(window.firebaseFunctions, 'createTournament');
-    const result = (await fn({ gameIds, roundDurationSec, plannedEndTime, pauseDurationSec: 0, name, description, stakes, isPublic, allowLateSubmissions, shareCode, autoDestroyDays, type })).data;
+    const result = (await fn({ gameIds, roundDurationSec, plannedEndTime, pauseDurationSec: 0, name, description, stakes, isPublic, allowLateSubmissions, shareCode, autoDestroyDays, type, revealMode, teamMode })).data;
     tournamentId = result.tournamentId;
     window.history.replaceState({}, '', `?t=${tournamentId}`);
     hide('setup-view');
@@ -433,12 +455,26 @@ function renderTournament(t, id) {
     const total = t.games.length;
     const gameId = t.games[round];
 
-    $('round-title').textContent = `Ronde ${round + 1} / ${total}`;
+    const revealAll = t.revealMode === 'all';
+    $('round-title').textContent = revealAll ? `Tous les jeux ouverts (${total})` : `Ronde ${round + 1} / ${total}`;
 
     if (lastRoundIndex !== round) {
       lastRoundIndex = round;
     }
     startRoundTimer(t);
+
+    if (revealAll) {
+      // No rounds: nothing to advance, scores of every game need reviewing, leaderboard comes from participants.
+      $('game-card').classList.add('hidden');
+      $('end-round-btn').classList.remove('hidden');
+      $('end-round-btn').textContent = 'Terminer le tournoi';
+      $('next-round-btn').classList.add('hidden');
+      currentUpcomingOrder = null;
+      $('upcoming-games').classList.add('hidden');
+      setupPendingScoresListener(id, null);
+      renderRevealAllScoreboard();
+      return;
+    }
 
     if (gameId) {
       const g = gamelist.find(g => g.id === gameId);
@@ -654,11 +690,19 @@ function setupRoundScoresListener(id, roundIndex) {
   });
 }
 
+let pendingAllListenerFor = null;
 function setupPendingScoresListener(id, roundIndex) {
   const db = window.firebaseDb;
-  const q = query(collection(db, 'tournaments', id, 'roundScores'),
-    where('roundIndex', '==', roundIndex),
-    where('verified', '==', false));
+  const allGames = roundIndex === null; // reveal-all: review pending scores of every game
+  if (allGames) {
+    if (pendingAllListenerFor === id) return; // already listening
+    pendingAllListenerFor = id;
+  }
+  const q = allGames
+    ? query(collection(db, 'tournaments', id, 'roundScores'), where('verified', '==', false))
+    : query(collection(db, 'tournaments', id, 'roundScores'),
+      where('roundIndex', '==', roundIndex),
+      where('verified', '==', false));
   onSnapshot(q, async (snap) => {
     const pending = [];
     snap.forEach(d => pending.push({ id: d.id, ...d.data() }));
@@ -685,6 +729,7 @@ function setupPendingScoresListener(id, roundIndex) {
         <img src="${p.photoURL || '../assets/default-avatar.png'}" style="width:24px;height:24px;border-radius:50%;">
         <span><a href="/profil/?uid=${p.userId}" style="color:inherit;text-decoration:none;">${p.displayName}</a></span>
         <span style="font-weight:700;">${p.score.toLocaleString()}</span>
+        ${allGames ? `<span style="color:var(--muted);font-size:0.8rem;">${(gamelist.find(g => g.id === p.gameId) || {}).title || p.gameId || ''}</span>` : ''}
         ${screenshot ? `<img src="${screenshot}" class="pending-screenshot-thumb" data-src="${screenshot}">` : ''}
         <label class="notif-label" title="Notifier sur Discord">
           <input type="checkbox" class="notif-checkbox" data-score-id="${p.gameScoreId}" checked>
@@ -723,6 +768,7 @@ function setupPendingScoresListener(id, roundIndex) {
 let currentParticipants = {};
 function renderParticipants(participants) {
   currentParticipants = participants;
+  renderRevealAllScoreboard();
   const count = Object.keys(participants).length;
   $('participant-count').textContent = `${count} participant${count > 1 ? 's' : ''}`;
 
@@ -732,6 +778,7 @@ function renderParticipants(participants) {
       `<div class="participant-chip ${p.eliminated ? 'eliminated-chip' : ''}">
         <img src="${p.photoURL || '../assets/default-avatar.png'}" alt="">
         <span><a href="/profil/?uid=${uid}" style="color:inherit;text-decoration:none;">${p.displayName}</a></span>
+        ${p.team ? `<span style="color:var(--muted);font-size:0.75rem;">👥 ${String(p.team).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>` : ''}
         ${p.eliminated ? '<span class="elim-badge">Éliminé</span>' : ''}
         <button class="btn-sm ${p.eliminated ? 'btn-warning' : 'btn-danger'}" style="margin-left:4px;padding:2px 6px;font-size:11px;"
           data-uid="${uid}" data-action="${p.eliminated ? 'reinstate' : 'eliminate'}"
@@ -762,6 +809,26 @@ function renderParticipants(participants) {
       }
     });
   });
+}
+
+// Reveal-all leaderboard: same ranking as the players' page (see play/tournament-play.js).
+function renderRevealAllScoreboard() {
+  if (!tournamentData || tournamentData.revealMode !== 'all') return;
+  const totalRounds = tournamentData.games?.length || 0;
+  const rows = Object.entries(currentParticipants || {}).map(([uid, p]) => ({
+    uid, name: p.displayName, photoURL: p.photoURL, scores: [...(p.scores || [])],
+    team: p.team, teamKey: p.teamKey,
+    eliminated: false, eliminatedRound: null,
+    hasUnverified: (p.scores || []).some((s, i) => s > 0 && !(p.scoresVerified || [])[i]),
+  }));
+  const scored = TournoiUtils.computePercentages(rows, totalRounds);
+  let html = '';
+  if (tournamentData.teamMode) {
+    html += '<div class="section-title">Classement des équipes</div>' + TournoiUtils.renderTeamStandingsHtml(TournoiUtils.computeTeamStandings(scored), { games: tournamentData.games, gamelist }) + '<div style="height:16px;"></div>';
+  }
+  html += TournoiUtils.renderCombinedTableHtml(scored, totalRounds, { rankBy: 'totalPct', games: tournamentData.games, gamelist, tournamentId, showTeams: !!tournamentData.teamMode, showGameNames: true });
+  $('scoreboard-entries').innerHTML = html;
+  TournoiUtils.initRoundHeaderTooltips('scoreboard-entries');
 }
 
 function renderScoreboard(roundScores) {
@@ -823,10 +890,14 @@ async function renderResults(id) {
     </p>`;
   }
 
+  if (results.teamTable && results.teamTable.length > 0) {
+    html += '<div class="section-title">Classement des équipes</div>' + TournoiUtils.renderTeamStandingsHtml(results.teamTable, { games: tournamentData?.games, gamelist });
+  }
+
   if (results.cumulativeScoresTable) {
     html += '<div class="section-title">Classement cumulatif</div>';
     const rankBy = (results.type || tournamentData?.type) === 'percentage' ? 'totalPct' : 'survival';
-    html += TournoiUtils.renderCombinedTableHtml(results.cumulativeScoresTable, results.totalRounds, { rankBy });
+    html += TournoiUtils.renderCombinedTableHtml(results.cumulativeScoresTable, results.totalRounds, { rankBy, showTeams: !!results.teamTable, showGameNames: tournamentData?.revealMode === 'all', games: tournamentData?.games, gamelist, tournamentId });
   }
 
   $('results-content').innerHTML = html;

@@ -64,6 +64,11 @@
     <div id="join-state" class="hidden">
       <h1>🎮 <span id="tournament-name">Tournoi</span></h1>
       <div id="tournament-info"></div>
+      <div id="team-picker" class="hidden" style="margin-top:16px;text-align:left;">
+        <label for="team-select" style="display:block;margin-bottom:4px;">Ton équipe</label>
+        <select id="team-select" style="width:100%;"></select>
+        <input type="text" id="team-new" class="hidden" maxlength="30" placeholder="Nom de la nouvelle équipe" style="width:100%;margin-top:8px;">
+      </div>
       <button id="join-btn" class="btn-primary" style="margin-top:16px;">Rejoindre le tournoi</button>
       <div id="join-error" class="error hidden"></div>
       <div id="join-success" class="success hidden"></div>

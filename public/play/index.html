@@ -3793,6 +3793,7 @@
                                     .map(t => ({ t, roundIndex: t.games.indexOf(gameId) }))
                                     .filter(m => m.roundIndex !== -1 && (
                                         m.roundIndex === m.t.currentRoundIndex ||
+                                        m.t.revealMode === 'all' || // every game is open at once
                                         (m.roundIndex < m.t.currentRoundIndex && m.t.allowLateSubmissions)
                                     ));
                                 if (matches.length === 1) {
@@ -6384,14 +6385,14 @@
                 codeEl.textContent = `Tournoi #${t.shareCode}`;
                 codeEl.href = `/tournoi/play/?t=${tId}`;
                 document.getElementById('tb-round').textContent =
-                    t.currentRoundIndex >= 0 ? `R${t.currentRoundIndex + 1}/${t.games.length}` : '';
+                    t.revealMode === 'all' ? '' : (t.currentRoundIndex >= 0 ? `R${t.currentRoundIndex + 1}/${t.games.length}` : '');
                 document.getElementById('tb-leader').style.display = 'none';
 
                 const timerEl = document.getElementById('tb-timer');
                 const statusEl = document.getElementById('tb-status');
 
                 // Detect round advance → redirect to new game (unless late submissions are allowed for this tournament)
-                if (t.status === 'active' && t.currentRoundIndex !== roundNum && !t.allowLateSubmissions) {
+                if (t.status === 'active' && t.revealMode !== 'all' && t.currentRoundIndex !== roundNum && !t.allowLateSubmissions) {
                     const newGameId = t.games[t.currentRoundIndex];
                     if (newGameId) {
                         const base = window.TournoiUtils ? window.TournoiUtils.getGameUrl(newGameId) : `/b/${newGameId}`;
@@ -6400,7 +6401,7 @@
                     }
                 }
 
-                if (t.status === 'active' && t.currentRoundIndex !== roundNum) {
+                if (t.status === 'active' && t.revealMode !== 'all' && t.currentRoundIndex !== roundNum) {
                     // Late-submission mode: this round is over but the tournament allows submitting to it anyway.
                     statusEl.textContent = 'Ronde terminée — soumission tardive possible';
                     statusEl.style.color = '#ffc107';

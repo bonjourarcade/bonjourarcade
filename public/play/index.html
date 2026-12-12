@@ -4245,6 +4245,8 @@
                     const override = localStorage.getItem('ba_netplay_url');
                     const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
                     window.EJS_netplayServer = override || window.EJS_netplayServer || (isLocal ? 'http://localhost:3001' : '');
+                    // Audio netplay désactivé par défaut (saccades) ; test avec ?netplayaudio=1
+                    window.EJS_netplayAudio = new URLSearchParams(window.location.search).get('netplayaudio') === '1';
                     // STUN public par défaut ; le TURN (Cloudflare) est ajouté plus bas via le serveur netplay (/ice).
                     if (!window.EJS_netplayICEServers) {
                         window.EJS_netplayICEServers = [

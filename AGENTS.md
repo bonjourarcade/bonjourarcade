@@ -1,6 +1,6 @@
 # BonjourArcade
 
-Plateforme de jeux rétro en ligne avec émulateur EmulatorJS. Site stathe (HTML/CSS/JS) servi depuis `public/`, backend Firebase, déploiement GitLab Pages.
+Plateforme de jeux rétro en ligne avec émulateur EmulatorJS. Site stathe (HTML/CSS/JS) servi depuis `public/`, backend Firebase. bonjourarcade.com est déployé par **GitHub Pages** (`.github/workflows/static.yml`); GitLab Pages tourne en parallèle.
 
 ## Structure du projet
 
@@ -25,7 +25,7 @@ alloarcade-backend/     # Backend Firebase (Cloud Functions, Firestore, Auth)
 - **Frontend** : HTML/CSS/JS vanilla (modules ES6 via import maps)
 - **Émulation** : EmulatorJS (chargé dynamiquement dans play/index.html)
 - **Backend** : Firebase (Auth Google SSO, Firestore, Cloud Functions)
-- **CI/CD** : GitLab CI (pages job), GitHub Actions secondaire
+- **CI/CD** : GitHub Actions (production, bonjourarcade.com) + GitLab CI (pages job)
 - **Build** : Bash + Python (yq + jq + Pillow)
 - **Stockage ROMs** : Google Cloud Storage (production) ou local (dev)
 
@@ -128,7 +128,13 @@ alloarcade-backend/     # Backend Firebase (Cloud Functions, Firestore, Auth)
 - Formule partagée dans `utils.ts` : `computeCutoff()` importée par `advance.ts` et `auto-advance.ts`
 - **Attention** : les exports de fonctions vers le `index.ts` principal sont en **liste explicite** (lignes 77-98). Ajouter une nouvelle fonction tournoi nécessite de l'ajouter DANS LES DEUX : `tournaments/index.ts` ET `src/index.ts`
 
+## Netplay
+
+- Serveur de signalisation local `netplay-server/` (lancé par `./netplay.sh` + ngrok), TURN Cloudflare via `GET /ice` (clé dans `netplay-server/.env`, ignoré par git). Notes détaillées, patchs EJS locaux et pistes ouvertes: `netplay-server/NOTES.md`.
+
 ## Déploiement
+
+- **Prod = GitHub Pages.** Si le workflow échoue à l'étape deploy-pages, lancer un nouveau run (**Run workflow**), jamais « Re-run jobs » (artefacts en double).
 
 - GitLab CI déclenché sur push à `main` modifiant `public/**/*` ou les scripts de build
 - Pipeline parallèle : déploiement Pages + newsletter hebdomadaire (via schedule)

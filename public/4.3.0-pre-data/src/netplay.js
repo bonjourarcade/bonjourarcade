@@ -842,9 +842,13 @@ export class Netplay {
                 const finalStream = new MediaStream();
                 rawStream.getVideoTracks().forEach(t => finalStream.addTrack(t));
 
+                // BonjourArcade patch: audio désactivé par défaut (le flux audio rend le netplay saccadé).
+                // Réactivable avec window.EJS_netplayAudio = true (voir ?netplayaudio=1 dans play/index.html).
+                const audioEnabled = window.EJS_netplayAudio === true;
+
                 // Try direct audio capture from AudioContext first
                 let audioAdded = false;
-                const directAudio = this._captureHostAudio();
+                const directAudio = audioEnabled ? this._captureHostAudio() : null;
                 if (directAudio) {
                     const audioTracks = directAudio.getAudioTracks();
                     if (audioTracks.length > 0) {
@@ -855,7 +859,7 @@ export class Netplay {
                 }
 
                 // Fallback: try collectScreenRecordingMediaTracks
-                if (!audioAdded && typeof this.emu.collectScreenRecordingMediaTracks === "function") {
+                if (audioEnabled && !audioAdded && typeof this.emu.collectScreenRecordingMediaTracks === "function") {
                     try {
                         const tempCanvas = document.createElement("canvas");
                         tempCanvas.width = 2; tempCanvas.height = 2;
@@ -873,7 +877,7 @@ export class Netplay {
                     }
                 }
 
-                if (!audioAdded) {
+                if (!audioAdded && audioEnabled) {
                     console.warn("[NETPLAY HOST] No audio tracks captured - guests will have no audio");
                 }
 

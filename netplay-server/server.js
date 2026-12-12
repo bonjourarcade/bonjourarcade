@@ -2,6 +2,20 @@
 // Il ne transporte que la signalisation (rooms, chat, WebRTC offer/answer/ICE).
 // La vidéo/audio/inputs passent en WebRTC directement entre les navigateurs.
 const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+// Charge netplay-server/.env (KEY=VALUE) sans dépendance. Les variables déjà définies gagnent.
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, ".env"), "utf8").split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
+  }
+} catch (e) { /* pas de .env : TURN désactivé */ }
+
+const CF_TURN_KEY_ID = process.env.CF_TURN_KEY_ID;
+const CF_TURN_API_TOKEN = process.env.CF_TURN_API_TOKEN;
+const ICE_TTL = 3600; // durée de vie des identifiants TURN (secondes)
 const { Server } = require("socket.io");
 
 const PORT = parseInt(process.env.PORT || "3001", 10);
@@ -41,6 +55,21 @@ const httpServer = http.createServer((req, res) => {
     }
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify(out));
+  }
+  if (url.pathname === "/ice") {
+    // Identifiants TURN temporaires Cloudflare : la clé reste ici, le navigateur ne reçoit que des identifiants qui expirent.
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Cache-Control", "no-store");
+    if (!CF_TURN_KEY_ID || !CF_TURN_API_TOKEN) { res.writeHead(200); return res.end("[]"); }
+    fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${CF_TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ttl: ICE_TTL }),
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Cloudflare HTTP " + r.status))))
+      .then((j) => { res.writeHead(200); res.end(JSON.stringify(j.iceServers || [])); })
+      .catch((e) => { console.error("[netplay] /ice:", e.message); res.writeHead(200); res.end("[]"); });
+    return;
   }
   if (url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "text/plain" });

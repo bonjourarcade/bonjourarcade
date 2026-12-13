@@ -302,33 +302,33 @@
             <label>Type de tournoi</label>
             <div class="flex" style="gap:16px;margin:0 0 4px;">
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
-                <input type="radio" name="tournament-type" id="type-elimination" value="elimination" style="width:auto;margin:0;">
-                <span>Élimination</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
                 <input type="radio" name="tournament-type" id="type-percentage" value="percentage" checked style="width:auto;margin:0;">
                 <span>% accumulation</span>
               </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
+                <input type="radio" name="tournament-type" id="type-elimination" value="elimination" style="width:auto;margin:0;">
+                <span>Élimination</span>
+              </label>
             </div>
             <div style="font-size:0.85rem;color:var(--muted);margin:0 0 16px;">
-              <strong>Élimination</strong> : les moins bons scores sont éliminés à chaque ronde ; les gagnants sont ceux qui survivent jusqu'à la dernière ronde. Impossible de rejoindre après le début de la 1ère ronde.<br>
-              <strong>% accumulation</strong> : personne n'est éliminé, le classement se fait sur le % de points accumulés à travers toutes les rondes. Les joueurs peuvent rejoindre en tout temps, même en cours de tournoi.
+              <strong>% accumulation</strong> : personne n'est éliminé, le classement se fait sur le % de points accumulés à travers toutes les rondes. Les joueurs peuvent rejoindre en tout temps, même en cours de tournoi.<br>
+              <strong>Élimination</strong> : les moins bons scores sont éliminés à chaque ronde ; les gagnants sont ceux qui survivent jusqu'à la dernière ronde. Impossible de rejoindre après le début de la 1ère ronde.
             </div>
 
             <label>Révélation des jeux</label>
             <div class="flex" style="gap:16px;margin:0 0 4px;">
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
-                <input type="radio" name="reveal-mode" id="reveal-rounds" value="rounds" checked style="width:auto;margin:0;">
-                <span>Par rondes</span>
+                <input type="radio" name="reveal-mode" id="reveal-all" value="all" checked style="width:auto;margin:0;">
+                <span>Tous d'un coup</span>
               </label>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
-                <input type="radio" name="reveal-mode" id="reveal-all" value="all" style="width:auto;margin:0;">
-                <span>Tous d'un coup</span>
+                <input type="radio" name="reveal-mode" id="reveal-rounds" value="rounds" style="width:auto;margin:0;">
+                <span>Par rondes</span>
               </label>
             </div>
             <div style="font-size:0.85rem;color:var(--muted);margin:0 0 12px;">
-              <strong>Par rondes</strong> : un jeu à la fois, dans l'ordre.<br>
-              <strong>Tous d'un coup</strong> : tous les jeux sont ouverts dès le départ, chacun joue ceux qu'il veut jusqu'à la fin prévue (pas de rondes). Disponible en % accumulation seulement, avec une date de fin.
+              <strong>Tous d'un coup</strong> : tous les jeux sont ouverts dès le départ, chacun joue ceux qu'il veut jusqu'à la fin prévue (pas de rondes). Disponible en % accumulation seulement, avec une date de fin.<br>
+              <strong>Par rondes</strong> : un jeu à la fois, dans l'ordre.
             </div>
 
             <label style="display:flex;align-items:center;gap:10px;margin:0 0 4px;cursor:pointer;" id="team-mode-label">
@@ -366,12 +366,12 @@
             <label>Durée des rondes</label>
             <div class="flex" style="gap:16px;margin:0 0 4px;">
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
-                <input type="radio" name="timing-mode" id="timing-mode-duration" value="duration" checked style="width:auto;margin:0;">
-                <span>Durée par ronde</span>
+                <input type="radio" name="timing-mode" id="timing-mode-endtime" value="endtime" checked style="width:auto;margin:0;">
+                <span>Fin prévue du tournoi</span>
               </label>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:normal;">
-                <input type="radio" name="timing-mode" id="timing-mode-endtime" value="endtime" style="width:auto;margin:0;">
-                <span>Fin prévue du tournoi</span>
+                <input type="radio" name="timing-mode" id="timing-mode-duration" value="duration" style="width:auto;margin:0;">
+                <span>Durée par ronde</span>
               </label>
             </div>
             <div id="timing-duration-fields">

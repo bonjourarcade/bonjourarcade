@@ -103,6 +103,14 @@ function syncRevealMode() {
     $('type-percentage').checked = true;
     $('timing-mode-endtime').checked = true;
     syncTimingModeFields();
+    // Suggest an end date (in 7 days) so the form is usable as-is; the host can change it.
+    const endInput = $('tournament-end-time');
+    if (endInput && !endInput.value) {
+      const d = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+      d.setSeconds(0, 0);
+      const pad = (n) => String(n).padStart(2, '0');
+      endInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
   }
   $('type-elimination').disabled = revealAll;
   $('timing-mode-duration').disabled = revealAll;

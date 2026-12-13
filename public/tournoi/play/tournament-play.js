@@ -224,6 +224,51 @@ async function joinTournament() {
   }
 }
 
+function renderChangeTeam(participants, me) {
+  if (!currentTeamMode || !me || !me.team) { hide('change-team-card'); return; }
+  $('my-team-name').textContent = me.team;
+  show('change-team-card');
+  if ($('change-team-form').classList.contains('hidden')) {
+    const teamsByKey = new Map();
+    Object.values(participants).forEach(pd => { if (pd.teamKey && pd.team && !teamsByKey.has(pd.teamKey)) teamsByKey.set(pd.teamKey, pd.team); });
+    const select = $('change-team-select');
+    select.innerHTML = '';
+    [...teamsByKey.values()].sort((a, b) => a.localeCompare(b, 'fr')).forEach(name => {
+      const o = document.createElement('option');
+      o.value = name; o.textContent = name;
+      if (name === me.team) o.selected = true;
+      select.appendChild(o);
+    });
+    const create = document.createElement('option');
+    create.value = NEW_TEAM_VALUE; create.textContent = '➕ Créer une nouvelle équipe…';
+    select.appendChild(create);
+    select.onchange = () => $('change-team-new').classList.toggle('hidden', select.value !== NEW_TEAM_VALUE);
+  }
+}
+
+async function saveTeamChange() {
+  const v = $('change-team-select').value;
+  const team = (v === NEW_TEAM_VALUE ? $('change-team-new').value : v).trim();
+  if (!team) { showToast('Choisis une équipe ou crée-en une.'); return; }
+  $('change-team-save').disabled = true;
+  try {
+    const t = (await getDoc(doc(window.firebaseDb, 'tournaments', tournamentId))).data();
+    await TournoiUtils.callFunction('joinTournament', { shareCode: t.shareCode, team });
+    hide('change-team-form');
+    $('change-team-new').value = '';
+    showToast('Équipe changée !');
+  } catch (e) {
+    showToast('Erreur: ' + (e.message || e));
+  } finally {
+    $('change-team-save').disabled = false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  $('change-team-toggle').addEventListener('click', () => $('change-team-form').classList.toggle('hidden'));
+  $('change-team-save').addEventListener('click', saveTeamChange);
+});
+
 function listenToTournament(initialData) {
   cleanupListeners();
 
@@ -252,6 +297,7 @@ function listenToTournament(initialData) {
       }
     }
     currentParticipants = participants;
+    renderChangeTeam(participants, me);
     renderCombinedTable(participants, me, allRoundScores, currentRoundIndex, currentTotalRounds);
     if (newUids.length > 0) {
       Promise.all(newUids.map(uid =>

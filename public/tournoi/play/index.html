@@ -303,6 +303,16 @@
       </div>
 
       <div id="tournament-info" class="hidden">
+        <div id="change-team-card" class="card hidden" style="max-width:420px;margin:12px auto;">
+          <div>👥 Ton équipe : <strong id="my-team-name"></strong>
+            <button id="change-team-toggle" class="btn-secondary" style="padding:4px 10px;font-size:0.85rem;margin-left:8px;">Changer</button>
+          </div>
+          <div id="change-team-form" class="hidden" style="margin-top:10px;text-align:left;">
+            <select id="change-team-select" style="width:100%;"></select>
+            <input type="text" id="change-team-new" class="hidden" maxlength="30" placeholder="Nom de la nouvelle équipe" style="width:100%;margin-top:8px;">
+            <button id="change-team-save" class="btn-primary" style="margin-top:8px;">Valider</button>
+          </div>
+        </div>
         <div id="waiting-phase" class="card card-center hidden">
           <p class="accent-text" style="font-size:1.1rem;display:inline-block;">En attente du début du tournoi...</p>
           <p style="color:#aaa;">L'administrateur lancera la première ronde sous peu.</p>

@@ -424,11 +424,8 @@ class NewsletterSender:
         # Get announcement message from metadata, fallback to custom_message if provided
         announcement_message = meta.get('description', '') or custom_message or ''
 
-        # Validate that we have an announcement message
-        if not announcement_message.strip():
-            raise ValueError("Announcement message is empty. Cannot create email content without an announcement.")
-        
         custom_html = f'<div style="margin-bottom:18px;font-size:1.1em;">{announcement_message}</div>' if announcement_message else ''
+        description_html = f'<div style="margin-bottom:20px;font-size:1.1em;line-height:1.6;text-align:center;">{announcement_message}</div>' if announcement_message.strip() else ''
         html_content = f'''
         <html><body>
         <h1 style="color:#333;text-align:center;margin-bottom:30px;">🎮 Annonce du jeu en vedette !</h1>
@@ -437,9 +434,7 @@ class NewsletterSender:
             <h2 style="color:#007bff;margin-top:0;text-align:center;">🎯 Jeu en vedette : {clean_title}</h2>
             
             <!-- Description du jeu -->
-            <div style="margin-bottom:20px;font-size:1.1em;line-height:1.6;text-align:center;">
-                {announcement_message}
-            </div>
+            {description_html}
             
             <!-- Bloc infos + vignette centré (table pour compat email) -->
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 auto;">
@@ -614,10 +609,6 @@ Les champions du dernier défi : {{b}}{last_week_highlight['game_title']}{{b}}
         # Get announcement message from metadata, fallback to custom_message if provided
         announcement_message = meta.get('description', '') or custom_message or ''
 
-        # Validate that we have an announcement message
-        if not announcement_message.strip():
-            raise ValueError("Announcement message is empty. Cannot send webhook without an announcement.")
-        
         custom_text = f"{announcement_message}\n\n" if announcement_message else ''
         # Message template with {b} for bold, now includes plinko link and last week's highlight
         # Note: For Google Chat, we use cards instead of this template
@@ -1109,43 +1100,6 @@ def main():
             print("   This might indicate improper quoting in the CI/CD configuration.")
     else:
         print('ℹ️  CONVERTKIT_API_SECRET is not set. Email sending will be unavailable for this run.')
-    
-    # EARLY VALIDATION: Check if we have an announcement message before any user interaction
-    if not custom_message:
-        print("🔍 Checking game of the week metadata...")
-        try:
-            temp_sender = NewsletterSender(
-                api_secret=api_secret,
-                api_url=args.mail_api_url,
-                dry_run=True,
-                webhook_only=False,
-                facebook_only=False,
-                post_to_facebook=False,
-            )
-            
-            game_id = temp_sender.read_game_of_the_week(args.game_id)
-            meta = temp_sender.read_game_metadata(game_id)
-            
-            announcement_message = meta.get('description', '')
-            if not announcement_message.strip():
-                print("❌ ERROR: The announcement message for the game of the week is empty!")
-                print("📝 Please add a 'description' field to the metadata.yaml file")
-                print(f"   File: public/games/{game_id}/metadata.yaml")
-                print("   Or use --custom-message to provide a message via command line.")
-                print("\n🛑 Aborting newsletter send to allow you to write the announcement.")
-                print(f"\n📋 Current metadata structure for {game_id}:")
-                for key, value in meta.items():
-                    if key == 'description':
-                        print(f"   {key}: {'[EMPTY]' if not value else value[:50] + '...' if len(str(value)) > 100 else value}")
-                    else:
-                        print(f"   {key}: {value}")
-                sys.exit(1)
-            
-            print(f"✅ Announcement message found: {announcement_message[:100]}{'...' if len(announcement_message) > 100 else ''}")
-            
-        except Exception as e:
-            print(f"⚠️  Warning: Could not validate metadata early: {e}")
-            print("   Will check again during the main process...")
     
     # Interactive webhook selection if no --webhook-label is provided
     selected_webhook_labels = None

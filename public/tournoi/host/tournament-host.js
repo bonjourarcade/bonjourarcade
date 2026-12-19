@@ -427,6 +427,7 @@ function renderTournament(t, id) {
     else { descEl.classList.add('hidden'); }
   }
   $('display-sharecode').textContent = t.shareCode;
+  syncEditSettingsForm(t);
 
   const badge = $('display-type-badge');
   if (t.isPublic) {
@@ -478,7 +479,7 @@ function renderTournament(t, id) {
       $('end-round-btn').textContent = 'Terminer le tournoi';
       $('next-round-btn').classList.add('hidden');
       currentUpcomingOrder = null;
-      $('upcoming-games').classList.add('hidden');
+      renderRevealAllGames(t.games, id);
       setupPendingScoresListener(id, null);
       renderRevealAllScoreboard();
       return;
@@ -518,6 +519,22 @@ function renderTournament(t, id) {
     lastRoundIndex = -1;
     renderResults(id);
   }
+}
+
+function renderRevealAllGames(games, tId) {
+  const container = $('upcoming-games');
+  if (!games || !games.length) { container.classList.add('hidden'); return; }
+  container.classList.remove('hidden');
+  container.innerHTML = games.map(gid => {
+    const g = gamelist.find(x => x.id === gid);
+    const title = g ? g.title : gid;
+    return `<div class="upcoming-game" style="cursor:default;">
+      <a href="${TournoiUtils.getGameUrl(gid)}?t=${tId}" target="_blank" style="text-decoration:none;color:inherit;">
+        <div class="upcoming-img-wrap"><img src="/games/${gid}/cover.png" alt="${title}" loading="lazy" onerror="this.style.display='none'"></div>
+        <div class="upcoming-title" title="${title}">${title}</div>
+      </a>
+    </div>`;
+  }).join('');
 }
 
 function renderUpcomingGames(games, round) {
@@ -1180,3 +1197,70 @@ function showToast(msg) {
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3000);
 }
+
+
+// ---- Edit settings of an existing tournament (name, description, code, end date) ----
+function toLocalInputValue(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function syncEditSettingsForm(t) {
+  const card = $('edit-settings-card');
+  if (!card || card.classList.contains('hidden')) return; // don't clobber what the host is typing
+  // Only refresh the "which fields apply" logic, not the values.
+  applyEditEndTimeVisibility(t);
+}
+
+function applyEditEndTimeVisibility(t) {
+  // End date only drives the countdown when the tournament has a planned end (or "all games open" mode).
+  const show = t.status === 'registration' ? !!t.plannedEndTime : t.revealMode === 'all';
+  $('edit-endtime-wrap').classList.toggle('hidden', !show);
+}
+
+$('edit-settings-btn').addEventListener('click', () => {
+  const t = tournamentData;
+  if (!t) return;
+  const card = $('edit-settings-card');
+  if (!card.classList.contains('hidden')) { card.classList.add('hidden'); return; }
+  $('edit-name').value = t.name || '';
+  $('edit-description').value = t.description || '';
+  $('edit-sharecode').value = t.shareCode || '';
+  const end = t.plannedEndTime?.toDate ? t.plannedEndTime.toDate() : null;
+  $('edit-endtime').value = end ? toLocalInputValue(end) : '';
+  $('edit-settings-error').classList.add('hidden');
+  applyEditEndTimeVisibility(t);
+  card.classList.remove('hidden');
+});
+
+$('edit-settings-cancel').addEventListener('click', () => $('edit-settings-card').classList.add('hidden'));
+
+$('edit-settings-save').addEventListener('click', async () => {
+  const t = tournamentData;
+  const errEl = $('edit-settings-error');
+  errEl.classList.add('hidden');
+  const btn = $('edit-settings-save');
+  btn.disabled = true;
+  try {
+    const payload = {
+      tournamentId,
+      name: $('edit-name').value,
+      description: $('edit-description').value,
+      shareCode: $('edit-sharecode').value.trim().toUpperCase(),
+    };
+    if (!$('edit-endtime-wrap').classList.contains('hidden')) {
+      const v = $('edit-endtime').value;
+      if (!v) throw new Error('Choisis une date et heure de fin.');
+      const original = t.plannedEndTime?.toDate ? toLocalInputValue(t.plannedEndTime.toDate()) : '';
+      if (v !== original) payload.plannedEndTime = new Date(v).toISOString();
+    }
+    await TournoiUtils.callFunction('updateTournamentSettings', payload);
+    $('edit-settings-card').classList.add('hidden');
+    showToast('Tournoi mis à jour ✓');
+  } catch (e) {
+    errEl.textContent = e.message || 'Erreur';
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+  }
+});

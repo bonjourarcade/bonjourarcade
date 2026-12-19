@@ -220,7 +220,7 @@
             return `<div class="tournament-item">
                 <div class="info">
                     <div class="name">${t.name}</div>
-                    ${t.description ? `<div style="font-size:0.85rem;color:var(--muted);margin:2px 0;">${t.description}</div>` : ''}
+                    ${t.description ? `<div style="white-space:pre-wrap;font-size:0.85rem;color:var(--muted);margin:2px 0;">${t.description}</div>` : ''}
                     ${t.stakes ? `<div class="accent-text" style="font-size:0.85rem;margin:2px 0;display:inline-block;">🎁 ${t.stakes}</div>` : ''}
                     <div class="meta">${opts.showPrivateTag ? '<span class="tag tag-private">Privé</span> ' : ''}<span class="tag ${tagClass}">${tagLabel}</span> ${roundInfo} · ${t.gamePoolLength} jeux${gameName && t.status === 'active' ? ` · 🎮 ${gameName}` : ''}</div>
                     ${t.leader ? `<div style="display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-size:0.85rem;">

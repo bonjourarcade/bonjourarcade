@@ -421,7 +421,7 @@
             <div>
               <strong id="display-name" class="accent-text" style="font-size:1.2rem;display:inline-block;"></strong>
               <span id="display-type-badge" style="font-size:0.75rem;padding:2px 6px;border-radius:4px;margin-left:6px;"></span>
-              <div id="display-description" style="font-size:0.9rem;color:var(--muted);margin-top:4px;"></div>
+              <div id="display-description" style="white-space:pre-wrap;font-size:0.9rem;color:var(--muted);margin-top:4px;"></div>
               <div style="margin-top:4px;">
                 <span style="color:#aaa;font-size:0.9rem;">Code:</span>
                 <span id="display-sharecode" style="font-family:monospace;font-size:1rem;color:var(--text);"></span>
@@ -433,7 +433,27 @@
               <span id="participant-count" style="color:#aaa;font-size:0.9rem;"></span>
               <button id="share-link-btn" class="btn-secondary btn-sm">🔗 Partager</button>
               <a id="player-view-btn" class="btn-secondary btn-sm" style="text-decoration:none;" target="_blank">👤 Vue joueur</a>
+              <button id="edit-settings-btn" class="btn-secondary btn-sm">✏️ Modifier</button>
               <button id="cancel-tournament-btn" class="btn-danger btn-sm">Annuler</button>
+            </div>
+          </div>
+          <div id="edit-settings-card" class="card hidden" style="margin:8px 0;">
+            <h2>Modifier le tournoi</h2>
+            <label>Nom</label>
+            <input type="text" id="edit-name" maxlength="100">
+            <label>Description (Entrée pour un nouveau paragraphe)</label>
+            <textarea id="edit-description" style="min-height:120px;"></textarea>
+            <label>Code pour rejoindre</label>
+            <input type="text" id="edit-sharecode" maxlength="20" style="text-transform:uppercase;">
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Changer le code ne casse pas les liens de partage existants, mais l'ancien code ne fonctionnera plus pour rejoindre.</div>
+            <div id="edit-endtime-wrap">
+              <label>Date et heure de fin</label>
+              <input type="datetime-local" id="edit-endtime">
+            </div>
+            <div id="edit-settings-error" class="hidden" style="color:#dc3545;margin-top:8px;"></div>
+            <div class="flex" style="margin-top:12px;">
+              <button id="edit-settings-save" class="btn-primary btn-sm">Enregistrer</button>
+              <button id="edit-settings-cancel" class="btn-secondary btn-sm">Fermer</button>
             </div>
           </div>
           <div id="share-link-container" class="hidden" style="background:#12121f;border:1px solid #333;border-radius:8px;padding:12px;margin:8px 0;display:flex;align-items:center;gap:10px;">
